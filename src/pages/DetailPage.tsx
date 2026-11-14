@@ -7,7 +7,7 @@ import { Modal } from '../components/Modal';
 import { RecurringManager } from '../components/RecurringManager';
 import { SearchPanel } from '../components/SearchPanel';
 import { TxnList } from '../components/TxnList';
-import { LIcon, NotebookIcon, RepeatIcon, SearchIcon, TargetIcon, TrashIcon } from '../components/icons';
+import { ArrowDownIcon, ArrowUpIcon, ChartIcon, LIcon, NotebookIcon, RepeatIcon, SearchIcon, TargetIcon, TrashIcon } from '../components/icons';
 
 interface DetailPageProps {
   onEdit: (t: Txn) => void;
@@ -71,14 +71,17 @@ export function DetailPage({ onEdit, onManage, onUseTemplate }: DetailPageProps)
   const budgetPct = budget > 0 ? Math.min(100, Math.round((summary.expense / budget) * 100)) : 0;
 
   return (
-    <>
-      <div className="book-pills scroll-x">
-        <button className="book-pill manage" onClick={() => setSearchOpen(true)}>
-          <SearchIcon size={14} /> 搜索
-        </button>
-        <button className="book-pill manage" onClick={() => setRecurringOpen(true)}>
-          <RepeatIcon size={14} /> 周期
-        </button>
+    <div className="page-stack detail-page">
+      <div className="page-toolbar">
+        <div className="book-pills scroll-x">
+          <button className="book-pill manage" onClick={() => setSearchOpen(true)}>
+            <SearchIcon size={14} /> 搜索账单
+          </button>
+          <button className="book-pill manage" onClick={() => setRecurringOpen(true)}>
+            <RepeatIcon size={14} /> 周期记账
+          </button>
+        </div>
+        <MonthSwitcher value={month} onChange={setMonth} label={`${month.getFullYear()}年${month.getMonth() + 1}月`} disableFuture />
       </div>
 
       {templates.length > 0 && (
@@ -94,20 +97,30 @@ export function DetailPage({ onEdit, onManage, onUseTemplate }: DetailPageProps)
         </div>
       )}
 
-      <MonthSwitcher value={month} onChange={setMonth} label={`${month.getFullYear()}年${month.getMonth() + 1}月`} disableFuture />
-
       <div className="summary-grid section">
         <div className="stat-card expense">
-          <span className="label">{isCurrentMonth ? '本月支出' : '支出'}</span>
+          <div className="stat-card-head">
+            <span className="label">{isCurrentMonth ? '本月支出' : '支出'}</span>
+            <span className="stat-icon"><ArrowDownIcon size={15} /></span>
+          </div>
           <span className="value">−{summary.expense.toLocaleString('zh-CN')}</span>
+          <span className="stat-caption">当前账本支出合计</span>
         </div>
         <div className="stat-card income">
-          <span className="label">{isCurrentMonth ? '本月收入' : '收入'}</span>
+          <div className="stat-card-head">
+            <span className="label">{isCurrentMonth ? '本月收入' : '收入'}</span>
+            <span className="stat-icon"><ArrowUpIcon size={15} /></span>
+          </div>
           <span className="value">+{summary.income.toLocaleString('zh-CN')}</span>
+          <span className="stat-caption">当前账本收入合计</span>
         </div>
         <div className="stat-card balance">
-          <span className="label">结余</span>
+          <div className="stat-card-head">
+            <span className="label">本月结余</span>
+            <span className="stat-icon"><ChartIcon size={15} /></span>
+          </div>
           <span className="value">{summary.balance.toLocaleString('zh-CN')}</span>
+          <span className="stat-caption">收入减去支出</span>
         </div>
       </div>
 
@@ -191,7 +204,7 @@ export function DetailPage({ onEdit, onManage, onUseTemplate }: DetailPageProps)
           </div>
         </Modal>
       )}
-    </>
+    </div>
   );
 }
 

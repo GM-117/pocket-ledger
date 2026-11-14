@@ -22,11 +22,11 @@ const TAB_META: { key: TabKey; label: string }[] = [
   { key: 'stats', label: '图表' },
 ];
 
-const PAGE_TITLE: Record<TabKey, string> = {
-  detail: '明细',
-  assets: '资产',
-  calendar: '日历',
-  stats: '统计',
+const PAGE_META: Record<TabKey, { title: string; eyebrow: string; description: string }> = {
+  detail: { title: '收支明细', eyebrow: '工作台', description: '记录每一笔收支，掌握本月资金流动。' },
+  assets: { title: '资产总览', eyebrow: '财务管理', description: '集中查看账户、负债与净资产变化。' },
+  calendar: { title: '收支日历', eyebrow: '账单视图', description: '按日期回顾账单，发现每天的收支节奏。' },
+  stats: { title: '统计分析', eyebrow: '数据洞察', description: '通过趋势和构成，了解你的财务表现。' },
 };
 
 interface LayoutProps {
@@ -101,18 +101,24 @@ export function Layout({ tab, onTab, onAdd, onScan, onOpenBooks, onOpenGuide, on
             <small>PocketLedger</small>
           </span>
         </div>
-        <nav className="side-nav">
+        <button className="btn primary side-add" onClick={onAdd}>
+          <PlusIcon size={16} /> 记一笔
+        </button>
+        <div className="side-label">
+          <span>工作台</span>
+        </div>
+        <nav className="side-nav" aria-label="主要导航">
           {TABS.map((t) => (
-            <button key={t.key} className={tab === t.key ? 'active' : ''} onClick={() => onTab(t.key)}>
+            <button key={t.key} className={tab === t.key ? 'active' : ''} onClick={() => onTab(t.key)} aria-current={tab === t.key ? 'page' : undefined}>
               {t.icon}
               {t.label}
             </button>
           ))}
         </nav>
         <div className="side-label">
-          <span>账本切换</span>
+          <span>我的账本</span>
           <button className="side-label-btn" onClick={onOpenBooks} title="新建 / 编辑 / 删除账本">
-            ＋ 管理
+            管理
           </button>
         </div>
         <div className="side-books">
@@ -124,30 +130,43 @@ export function Layout({ tab, onTab, onAdd, onScan, onOpenBooks, onOpenGuide, on
               onClick={() => setActiveBook(b.id)}
             >
               <LIcon emoji={b.emoji} size={16} />
-              {b.name}
+              <span>{b.name}</span>
+              {b.id === activeBook?.id && <span className="side-book-active" aria-label="当前账本" />}
             </button>
           ))}
-          {books.length === 0 && <p className="side-books-empty">还没有账本，点「＋ 管理」创建</p>}
+          {books.length === 0 && <p className="side-books-empty">还没有账本，点「管理」创建</p>}
         </div>
-        <button className="btn primary side-add" onClick={onAdd}>
-          <PlusIcon size={16} /> 记一笔
-        </button>
-        <div className="side-actions">
-          {scanBtn}
-          {guideBtn}
-          {themeBtn}
-          {settingsBtn}
+        <div className="sidebar-footer">
+          <div className="storage-status">
+            <span className="storage-status-icon"><span /></span>
+            <span><b>本地工作区</b><small>数据仅保存在此设备</small></span>
+          </div>
+          <div className="side-actions">
+            {scanBtn}
+            {guideBtn}
+            {themeBtn}
+            {settingsBtn}
+          </div>
         </div>
       </aside>
 
       <div className="main">
         <header className="topbar">
-          <h1>{PAGE_TITLE[tab]}</h1>
+          <div className="topbar-heading">
+            <span className="topbar-eyebrow">{PAGE_META[tab].eyebrow}</span>
+            <div className="topbar-title-row">
+              <h1>{PAGE_META[tab].title}</h1>
+              <span className="topbar-status"><span /> 本地已保存</span>
+            </div>
+            <p>{PAGE_META[tab].description}</p>
+          </div>
           <div className="topbar-right">
-            {scanBtn}
-            {guideBtn}
-            {themeBtn}
-            {settingsBtn}
+            <div className="topbar-actions">
+              {scanBtn}
+              {guideBtn}
+              {themeBtn}
+              {settingsBtn}
+            </div>
             {activeBook && (
               <button
                 className="book-chip"
@@ -156,7 +175,7 @@ export function Layout({ tab, onTab, onAdd, onScan, onOpenBooks, onOpenGuide, on
                 title="切换 / 管理账本"
               >
                 <LIcon emoji={activeBook.emoji} size={15} />
-                {activeBook.name}
+                <span>{activeBook.name}</span>
                 <ChevronDownIcon size={12} className="book-chip-chev" />
               </button>
             )}

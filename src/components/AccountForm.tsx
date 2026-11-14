@@ -182,7 +182,7 @@ export function AccountForm({ initial, typePreset, onPickType, onClose }: Accoun
             <span className="arrow">›</span>
           </span>
         </div>
-        {/* label 使整行可点：开关的 checkbox 本身 0×0，点行任意处都能切换 */}
+        {/* label 使整行可点：透明 checkbox 覆盖 Switch 轨道，保留原生键盘与焦点行为 */}
         <label className="detail-row">
           <span>计入总资产</span>
           <span className="switch">

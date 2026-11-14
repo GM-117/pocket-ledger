@@ -68,9 +68,12 @@ export function CalendarPage({ onEdit }: CalendarPageProps) {
   );
 
   return (
-    <>
-      <MonthSwitcher value={month} onChange={setMonth} label={`${month.getFullYear()}年${month.getMonth() + 1}月`} disableFuture />
-
+    <div className="page-stack calendar-page">
+      <div className="page-toolbar calendar-toolbar">
+        <div className="toolbar-caption"><b>月度账单</b><span>选择日期查看当日明细</span></div>
+        <MonthSwitcher value={month} onChange={setMonth} label={`${month.getFullYear()}年${month.getMonth() + 1}月`} disableFuture />
+      </div>
+      <div className="calendar-layout">
       <div className="card section cal-card">
         <div className="cal-summary">
           <span className="neg">支出 {fmtMoney(monthNet.expense)}</span>
@@ -107,6 +110,7 @@ export function CalendarPage({ onEdit }: CalendarPageProps) {
         </div>
       </div>
 
+      <div className="calendar-day-detail">
       <div className="section-title cal-day-title">
         <span>
           {parseISO(selected).getMonth() + 1}月{parseISO(selected).getDate()}日 · 收支
@@ -118,6 +122,8 @@ export function CalendarPage({ onEdit }: CalendarPageProps) {
         </span>
       </div>
       <TxnList txns={selTxns} onEdit={onEdit} showBook emptyText="这一天没有记录" />
-    </>
+      </div>
+      </div>
+    </div>
   );
 }

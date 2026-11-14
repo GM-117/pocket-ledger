@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { Chart } from '../components/Chart';
 import { getTheme, type ChartPalette } from '../theme';
 import { MonthSwitcher } from '../components/MonthSwitcher';
+import { ArrowDownIcon, ArrowUpIcon, ChartIcon, WalletIcon } from '../components/icons';
 import type { Period } from '../utils';
 import {
   PERIOD_LABEL,
@@ -345,8 +346,9 @@ export function StatsPage() {
       : anchorLabel;
 
   return (
-    <>
-      <div className="seg section">
+    <div className="page-stack stats-page">
+      <div className="page-toolbar stats-toolbar">
+      <div className="seg stats-period">
         {(['week', 'month', 'year', 'all'] as StatsPeriod[]).map((p) => (
           <button
             key={p}
@@ -372,41 +374,49 @@ export function StatsPage() {
           disableFuture
         />
       )}
+      </div>
 
       <div className="summary-grid section four">
         <div className="stat-card expense">
-          <span className="label">支出</span>
+          <div className="stat-card-head"><span className="label">支出</span><span className="stat-icon"><ArrowDownIcon size={15} /></span></div>
           <span className="value">−{periodExpense.toLocaleString('zh-CN')}</span>
+          <span className="stat-caption">{LABELS[period]}支出合计</span>
         </div>
         <div className="stat-card income">
-          <span className="label">收入</span>
+          <div className="stat-card-head"><span className="label">收入</span><span className="stat-icon"><ArrowUpIcon size={15} /></span></div>
           <span className="value">+{periodIncome.toLocaleString('zh-CN')}</span>
+          <span className="stat-caption">{LABELS[period]}收入合计</span>
         </div>
         <div className="stat-card balance">
-          <span className="label">结余</span>
+          <div className="stat-card-head"><span className="label">结余</span><span className="stat-icon"><WalletIcon size={15} /></span></div>
           <span className="value">{periodBalance.toLocaleString('zh-CN')}</span>
+          <span className="stat-caption">收入减去支出</span>
         </div>
         <div className="stat-card">
-          <span className="label">日均支出</span>
+          <div className="stat-card-head"><span className="label">日均支出</span><span className="stat-icon"><ChartIcon size={15} /></span></div>
           <span className="value">{dailyAvg.toLocaleString('zh-CN')}</span>
+          <span className="stat-caption">按当前周期计算</span>
         </div>
       </div>
 
-      <div className="card section">
-        <div className="chart-title">
-          收支趋势 · {books.find((b) => b.id === activeBookId)?.name}
-          <span>
-            （{LABELS[period]}
-            {period === 'all' ? ' · 按月' : period === 'year' ? ' · 按月' : ' · 按日'}）
-          </span>
+      <div className="card section chart-card trend-card">
+        <div className="chart-header">
+          <div>
+            <h2 className="chart-title">收支趋势</h2>
+            <p className="chart-description">{books.find((b) => b.id === activeBookId)?.name} · {LABELS[period]}，{period === 'all' || period === 'year' ? '按月' : '按日'}统计</p>
+          </div>
+          <span className="chart-badge">收入 / 支出 / 结余</span>
         </div>
         <Chart option={trendOption} height={280} />
       </div>
 
-      <div className="card section">
-        <div className="chart-title">
-          收支构成 · {books.find((b) => b.id === activeBookId)?.name}
-          <span>（{LABELS[period]}）</span>
+      <div className="chart-grid two stats-charts">
+      <div className="card section chart-card">
+        <div className="chart-header">
+          <div>
+            <h2 className="chart-title">收支构成</h2>
+            <p className="chart-description">查看{LABELS[period]}分类占比</p>
+          </div>
         </div>
         <Chart option={pieOpt} height={280} />
         <div className="seg mini">
@@ -419,13 +429,12 @@ export function StatsPage() {
         </div>
       </div>
 
-      <div className="card section">
-        <div className="chart-title">
-          {NET_NAME[netType]}趋势 · {books.find((b) => b.id === activeBookId)?.name}
-          <span>
-            （{LABELS[period]}
-            {period === 'all' ? ' · 按月' : period === 'year' ? ' · 按月' : ' · 按日'}）
-          </span>
+      <div className="card section chart-card">
+        <div className="chart-header">
+          <div>
+            <h2 className="chart-title">{NET_NAME[netType]}趋势</h2>
+            <p className="chart-description">{books.find((b) => b.id === activeBookId)?.name} · {LABELS[period]}，{period === 'all' || period === 'year' ? '按月' : '按日'}统计</p>
+          </div>
         </div>
         <Chart option={netOption} height={250} />
         <div className="seg mini">
@@ -436,6 +445,7 @@ export function StatsPage() {
           ))}
         </div>
       </div>
-    </>
+      </div>
+    </div>
   );
 }

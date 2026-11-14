@@ -37,31 +37,31 @@ export interface ThemeMeta {
   charts: ChartPalette;
 }
 
-/* 简约浅色/深色：图表色板与重构前 StatsPage 写死的两套完全一致，勿改值 */
+/* 默认主题与 shadcn/ui 中性色 tokens 对齐，图表使用独立的语义色板保证可读性。 */
 const LIGHT_CHARTS: ChartPalette = {
-  muted: '#7a8194',
-  line: '#eef0f4',
-  ink: '#1b2231',
+  muted: '#71717a',
+  line: '#e4e4e7',
+  ink: '#09090b',
   border: '#ffffff',
-  green: '#22c55e',
-  red: '#ef5350',
-  primary: '#5b7cfa',
-  ring: '#e4e7ee',
-  rgb: { primary: '91,124,250', green: '34,197,94', red: '239,83,80' },
-  series: ['#5b7cfa', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#f97316', '#ec4899', '#84cc16'],
+  green: '#16a34a',
+  red: '#dc2626',
+  primary: '#18181b',
+  ring: '#e4e4e7',
+  rgb: { primary: '24,24,27', green: '22,163,74', red: '220,38,38' },
+  series: ['#2563eb', '#16a34a', '#eab308', '#dc2626', '#9333ea', '#0891b2', '#ea580c', '#db2777', '#65a30d'],
 };
 
 const DARK_CHARTS: ChartPalette = {
-  muted: '#8f99ad',
-  line: '#232b3a',
-  ink: '#e9ecf4',
-  border: '#1c222e',
-  green: '#34d399',
-  red: '#f26d6a',
-  primary: '#8091ff',
-  ring: '#2a3448',
-  rgb: { primary: '128,145,255', green: '52,211,153', red: '242,109,106' },
-  series: LIGHT_CHARTS.series,
+  muted: '#a1a1aa',
+  line: '#27272a',
+  ink: '#fafafa',
+  border: '#111113',
+  green: '#4ade80',
+  red: '#f87171',
+  primary: '#fafafa',
+  ring: '#27272a',
+  rgb: { primary: '250,250,250', green: '74,222,128', red: '248,113,113' },
+  series: ['#60a5fa', '#4ade80', '#facc15', '#f87171', '#c084fc', '#22d3ee', '#fb923c', '#f472b6', '#a3e635'],
 };
 
 export const THEMES: Record<ThemeId, ThemeMeta> = {
@@ -69,16 +69,16 @@ export const THEMES: Record<ThemeId, ThemeMeta> = {
     id: 'light',
     name: '简约浅色',
     dark: false,
-    themeColor: '#5b7cfa',
-    swatch: { bg: '#f4f5f7', surface: '#ffffff', primary: '#5b7cfa' },
+    themeColor: '#fafafa',
+    swatch: { bg: '#fafafa', surface: '#ffffff', primary: '#18181b' },
     charts: LIGHT_CHARTS,
   },
   dark: {
     id: 'dark',
     name: '简约深色',
     dark: true,
-    themeColor: '#12151c',
-    swatch: { bg: '#0e1118', surface: '#171c26', primary: '#8091ff' },
+    themeColor: '#09090b',
+    swatch: { bg: '#09090b', surface: '#111113', primary: '#fafafa' },
     charts: DARK_CHARTS,
   },
   candy: {

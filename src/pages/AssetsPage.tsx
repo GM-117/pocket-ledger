@@ -103,7 +103,8 @@ export function AssetsPage({ onEdit, onQuickAdd }: AssetsPageProps) {
   };
 
   return (
-    <>
+    <div className="page-stack assets-page">
+      <div className="assets-overview">
       <div className="hero">
         <div className="hero-label-row">
           <span className="label">净资产（总资产 − 总负债）</span>
@@ -152,8 +153,9 @@ export function AssetsPage({ onEdit, onQuickAdd }: AssetsPageProps) {
           </span>
         </button>
       </div>
+      </div>
 
-      <div className="section-title">
+      <div className="section-title accounts-heading">
         <span>账户类型</span>
         <button className="chip" onClick={() => openPicker()}>
           ＋ 添加账户
@@ -175,7 +177,8 @@ export function AssetsPage({ onEdit, onQuickAdd }: AssetsPageProps) {
           </button>
         </div>
       ) : (
-        kindRows.map(({ kind, rows, sum }) => {
+        <div className="account-groups">
+        {kindRows.map(({ kind, rows, sum }) => {
         const open = openKinds.has(kind.id);
         return (
           <section className="kind-group" key={kind.id}>
@@ -256,7 +259,8 @@ export function AssetsPage({ onEdit, onQuickAdd }: AssetsPageProps) {
             )}
           </section>
         );
-        })
+        })}
+        </div>
       )}
 
       {/* 顺序：表单在下、类型选择在上（同为顶层弹窗，后渲染者覆盖） */}
@@ -288,7 +292,7 @@ export function AssetsPage({ onEdit, onQuickAdd }: AssetsPageProps) {
           onEditAccount={(a) => setFormState({ accountId: a.id, kind: a.kind, subtype: a.subtype })}
         />
       )}
-    </>
+    </div>
   );
 }
 
