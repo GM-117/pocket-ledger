@@ -7,7 +7,7 @@
 - 安全组仅开放 80、443；22 仅允许你的固定管理 IP。不要开放 3000、5432。
 - 正式使用前准备域名并完成 ICP 备案。公网 IP HTTP 仅用于无真实数据联调。
 
-### 当前服务器安装记录（2026-11-14）
+### 当前服务器安装记录（2026-11-28）
 
 - Ubuntu 24.04.5 LTS，2 核 CPU、约 1.7 GiB 内存、40 GB 系统盘。
 - 已通过华为云 apt 镜像安装 Docker Engine 29.8.2、Compose 5.5.1、Buildx 和 containerd。
@@ -18,7 +18,7 @@
 - 目前只安装和验证了运行环境，尚未克隆项目、创建 `.env`、启动业务容器或导入真实数据。
 - 安全组限制、域名、ICP 备案、HTTPS、数据库备份及恢复演练仍是上线前必做项。
 
-### 当前应用部署记录（2026-11-14）
+### 当前应用部署记录（2026-11-28）
 
 - 项目目录：`/opt/pocket-ledger`，分支 `deploy/server`。
 - Docker Compose 已启动 `pocket-ledger-db-1`、`pocket-ledger-api-1`、`pocket-ledger-web-1`，三者均为 healthy。
@@ -28,6 +28,8 @@
 - 服务器本机 UFW 已放行 TCP 7890；仍需在华为云安全组放行 TCP 7890，建议限制来源 IP。
 - 管理员随机密码保存在服务器 `/root/pocket-ledger-admin-password`（权限 600），部署配置 `/opt/pocket-ledger/.env`（权限 600）。不得输出、复制进仓库或发送到聊天。
 - 当前为 HTTP 联调状态，未导入真实账目；配置 HTTPS 域名前不要把此地址作为正式长期入口。
+- 首次 `pg_dump` 备份已生成到 `/opt/pocket-ledger/backups/daily/`，并通过 gzip 完整性检查。
+- 容器日志会提示 Prisma 未检测到 OpenSSL CLI；当前 migration、登录和数据库读写均已验证正常，属于已知非阻塞警告。后续在 Node 22 环境升级 Prisma 时再统一处理。
 
 常用运维命令：
 
