@@ -18,6 +18,28 @@
 - 目前只安装和验证了运行环境，尚未克隆项目、创建 `.env`、启动业务容器或导入真实数据。
 - 安全组限制、域名、ICP 备案、HTTPS、数据库备份及恢复演练仍是上线前必做项。
 
+### 当前应用部署记录（2026-11-14）
+
+- 项目目录：`/opt/pocket-ledger`，分支 `deploy/server`。
+- Docker Compose 已启动 `pocket-ledger-db-1`、`pocket-ledger-api-1`、`pocket-ledger-web-1`，三者均为 healthy。
+- 数据库使用命名卷 `pocket-ledger_postgres_data`，业务数据不会随容器重建丢失。
+- 初始 migration 已应用，管理员账号已创建。
+- 访问地址：`http://115.120.210.69:7890`，公网首页 200，登录与 Session 验证通过，未登录同步接口返回 401。
+- 服务器本机 UFW 已放行 TCP 7890；仍需在华为云安全组放行 TCP 7890，建议限制来源 IP。
+- 管理员随机密码保存在服务器 `/root/pocket-ledger-admin-password`（权限 600），部署配置 `/opt/pocket-ledger/.env`（权限 600）。不得输出、复制进仓库或发送到聊天。
+- 当前为 HTTP 联调状态，未导入真实账目；配置 HTTPS 域名前不要把此地址作为正式长期入口。
+
+常用运维命令：
+
+```bash
+cd /opt/pocket-ledger
+docker compose ps
+docker compose logs --tail=100 api
+docker compose restart api
+docker compose down          # 不删除持久卷
+docker compose up -d
+```
+
 
 ## 2. 配置应用
 
