@@ -29,6 +29,7 @@
 - 管理员随机密码保存在服务器 `/root/pocket-ledger-admin-password`（权限 600），部署配置 `/opt/pocket-ledger/.env`（权限 600）。不得输出、复制进仓库或发送到聊天。
 - 当前为 HTTP 联调状态，未导入真实账目；配置 HTTPS 域名前不要把此地址作为正式长期入口。
 - 首次 `pg_dump` 备份已生成到 `/opt/pocket-ledger/backups/daily/`，并通过 gzip 完整性检查。
+- 已配置 `/etc/cron.d/pocket-ledger-backup`，每天服务器本地时间 18:17 自动备份，日志写入 `/var/log/pocket-ledger-backup.log`；目前仅存本机，仍需按上线要求配置 OBS 或异机副本。
 - 容器日志会提示 Prisma 未检测到 OpenSSL CLI；当前 migration、登录和数据库读写均已验证正常，属于已知非阻塞警告。后续在 Node 22 环境升级 Prisma 时再统一处理。
 
 常用运维命令：
