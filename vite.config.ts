@@ -8,7 +8,10 @@ export default defineConfig({
   base,
   plugins: [react()],
   // 本机其他 Vite 项目只占 [::1]:5173，IPv4 的 5173 仍可绑，Vite 会误判为空闲、localhost 打到错项目
-  server: { host: true, port: 5273, strictPort: true },
+  server: {
+    host: true, port: 5273, strictPort: true,
+    proxy: { '/api': 'http://127.0.0.1:3000', '/health': 'http://127.0.0.1:3000' },
+  },
   preview: { host: true, port: 4173 },
   build: {
     rollupOptions: {

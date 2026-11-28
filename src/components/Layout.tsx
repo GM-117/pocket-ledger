@@ -1,5 +1,7 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useStore } from '../store';
+import { useSyncStatus, syncText } from '../sync/status';
+import { SyncPanel } from './CloudPanels';
 import {
   BrandIcon,
   CameraIcon,
@@ -50,6 +52,9 @@ export function Layout({ tab, onTab, onAdd, onScan, onOpenBooks, onOpenGuide, on
   const setActiveBook = useStore((s) => s.setActiveBook);
   const theme = useStore((s) => s.theme);
   const toggleTheme = useStore((s) => s.toggleTheme);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const syncStatus = useSyncStatus((s) => s.status);
+  const pending = useSyncStatus((s) => s.pending);
   // 风格主题使用专属底栏图标包（糖果 / 樱花 / 手账），简约深浅沿用基础图标
   const tabIcons = TAB_ICON_SETS[theme];
   const TABS = TAB_META.map((t) => {
@@ -137,10 +142,10 @@ export function Layout({ tab, onTab, onAdd, onScan, onOpenBooks, onOpenGuide, on
           {books.length === 0 && <p className="side-books-empty">还没有账本，点「管理」创建</p>}
         </div>
         <div className="sidebar-footer">
-          <div className="storage-status">
-            <span className="storage-status-icon"><span /></span>
-            <span><b>本地工作区</b><small>数据仅保存在此设备</small></span>
-          </div>
+          <button className="storage-status storage-button" onClick={() => setSyncOpen(true)}>
+            <span className={`storage-status-icon ${syncStatus}`}><span /></span>
+            <span><b>{syncText[syncStatus]}</b><small>{pending ? `${pending} 项待同步` : '本地持久化 · 云端备份'}</small></span>
+          </button>
           <div className="side-actions">
             {scanBtn}
             {guideBtn}
@@ -156,7 +161,7 @@ export function Layout({ tab, onTab, onAdd, onScan, onOpenBooks, onOpenGuide, on
             <span className="topbar-eyebrow">{PAGE_META[tab].eyebrow}</span>
             <div className="topbar-title-row">
               <h1>{PAGE_META[tab].title}</h1>
-              <span className="topbar-status"><span /> 本地已保存</span>
+              <button className={`topbar-status ${syncStatus}`} onClick={() => setSyncOpen(true)}><span /> {syncText[syncStatus]}{pending ? ` · ${pending}` : ''}</button>
             </div>
             <p>{PAGE_META[tab].description}</p>
           </div>
@@ -197,6 +202,7 @@ export function Layout({ tab, onTab, onAdd, onScan, onOpenBooks, onOpenGuide, on
           </button>
         ))}
       </nav>
+      {syncOpen && <SyncPanel onClose={() => setSyncOpen(false)} />}
     </div>
   );
 }

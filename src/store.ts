@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { cloudDataSchema } from '@pocket-ledger/shared';
+import { persistTransition } from './db/runtime';
 import type { Account, AccountKind, Book, Category, Recurring, Template, Txn } from './types';
 import { ADJUST_CATEGORY_IN, ADJUST_CATEGORY_OUT, TRANSFER_CATEGORY_ID } from './types';
 import { kindToType, normalizeAccount } from './accountCatalog';
@@ -61,6 +62,7 @@ export interface StoreState {
   /** 首次使用引导是否已看过（看过后不再自动弹出） */
   guideSeen: boolean;
   setGuideSeen: () => void;
+  normalizeCategories: () => void;
 }
 
 const BOOK_COLORS = ['#5b7cfa', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
@@ -290,20 +292,25 @@ function createDemoData() {
 
 /* ------------------------------------------------------------------ */
 
-export const useStore = create<StoreState>()(
-  persist(
-    (set, get) => ({
+export const useStore = create<StoreState>()((set, get) => {
+  const commit = (update: Partial<StoreState> | ((state: StoreState) => Partial<StoreState>)) => {
+    const previous = get();
+    set(update);
+    persistTransition(previous, get());
+  };
+  return {
       ...createFirstRunData(),
       budgets: {},
       hideAmounts: false,
       theme: 'light',
       guideSeen: false,
 
-      setGuideSeen: () => set({ guideSeen: true }),
+      setGuideSeen: () => commit({ guideSeen: true }),
+      normalizeCategories: () => commit((s) => ({ categories: ensureAdjustCategories(s.categories) })),
 
       /** 清空账目回到首次使用状态（保留主题 / 隐私模式等偏好） */
       resetAll: () =>
-        set((s) => ({
+        commit((s) => ({
           ...createFirstRunData(),
           budgets: {},
           hideAmounts: s.hideAmounts,
@@ -311,38 +318,38 @@ export const useStore = create<StoreState>()(
           guideSeen: s.guideSeen,
         })),
 
-      setActiveBook: (id) => set({ activeBookId: id }),
+      setActiveBook: (id) => commit({ activeBookId: id }),
 
       setBudget: (bookId, amount) =>
-        set((s) => {
+        commit((s) => {
           const budgets = { ...s.budgets };
           if (amount === null || amount <= 0) delete budgets[bookId];
           else budgets[bookId] = round2(amount);
           return { budgets };
         }),
 
-      toggleHideAmounts: () => set((s) => ({ hideAmounts: !s.hideAmounts })),
+      toggleHideAmounts: () => commit((s) => ({ hideAmounts: !s.hideAmounts })),
 
       // 浅↔深互切；处于风格主题时一键回浅色（再点可切深色）
-      toggleTheme: () => set((s) => ({ theme: s.theme === 'light' ? 'dark' : 'light' })),
+      toggleTheme: () => commit((s) => ({ theme: s.theme === 'light' ? 'dark' : 'light' })),
 
-      setTheme: (t) => set({ theme: t }),
+      setTheme: (t) => commit({ theme: t }),
 
       addTemplate: (t) =>
-        set((s) => ({ templates: [...s.templates, { ...t, id: uid() }] })),
+        commit((s) => ({ templates: [...s.templates, { ...t, id: uid() }] })),
 
       removeTemplate: (id) =>
-        set((s) => ({ templates: s.templates.filter((t) => t.id !== id) })),
+        commit((s) => ({ templates: s.templates.filter((t) => t.id !== id) })),
 
       saveRecurring: (r) =>
-        set((s) => ({
+        commit((s) => ({
           recurrences: s.recurrences.some((x) => x.id === r.id)
             ? s.recurrences.map((x) => (x.id === r.id ? r : x))
             : [...s.recurrences, r],
         })),
 
       removeRecurring: (id) =>
-        set((s) => ({ recurrences: s.recurrences.filter((r) => r.id !== id) })),
+        commit((s) => ({ recurrences: s.recurrences.filter((r) => r.id !== id) })),
 
       runRecurrences: () => {
         const s = get();
@@ -385,7 +392,7 @@ export const useStore = create<StoreState>()(
           }
         }
         if (additions.length === 0) return;
-        set((st) => ({
+        commit((st) => ({
           txns: [...st.txns, ...additions],
           recurrences: st.recurrences.map((r) =>
             progress[r.id] ? { ...r, lastGenerated: progress[r.id] } : r,
@@ -394,14 +401,14 @@ export const useStore = create<StoreState>()(
       },
 
       saveBook: (b) =>
-        set((s) => ({
+        commit((s) => ({
           books: s.books.some((x) => x.id === b.id)
             ? s.books.map((x) => (x.id === b.id ? b : x))
             : [...s.books, b],
         })),
 
       removeBook: (id) =>
-        set((s) => {
+        commit((s) => {
           // 至少保留一个账本：删光会导致各页面的账本上下文失效
           if (s.books.length <= 1) return {};
           const books = s.books.filter((b) => b.id !== id);
@@ -410,36 +417,44 @@ export const useStore = create<StoreState>()(
             txns: s.txns.filter((t) => t.bookId !== id),
             // 账户归属账本：删除账本时其名下账户一并删除
             accounts: s.accounts.filter((a) => a.bookId !== id),
+            templates: s.templates.filter((t) => t.bookId !== id),
+            recurrences: s.recurrences.filter((r) => r.bookId !== id),
+            budgets: Object.fromEntries(Object.entries(s.budgets).filter(([bookId]) => bookId !== id)),
             activeBookId: s.activeBookId === id ? books[0]?.id ?? '' : s.activeBookId,
           };
         }),
 
       saveAccount: (a) =>
-        set((s) => ({
+        commit((s) => ({
           accounts: s.accounts.some((x) => x.id === a.id)
             ? s.accounts.map((x) => (x.id === a.id ? a : x))
             : [...s.accounts, a],
         })),
 
       removeAccount: (id) =>
-        set((s) => ({
+        commit((s) => ({
           accounts: s.accounts.filter((a) => a.id !== id),
           // 同时清理本账户流水与转入本账户的转账（避免悬挂的 toAccountId）
           txns: s.txns.filter((t) => t.accountId !== id && t.toAccountId !== id),
+          templates: s.templates.filter((t) => t.accountId !== id),
+          recurrences: s.recurrences.filter((r) => r.accountId !== id),
         })),
 
       saveTxn: (t) =>
-        set((s) => ({
+        commit((s) => ({
           txns: s.txns.some((x) => x.id === t.id)
             ? s.txns.map((x) => (x.id === t.id ? t : x))
             : [...s.txns, t],
         })),
 
-      removeTxn: (id) => set((s) => ({ txns: s.txns.filter((t) => t.id !== id) })),
+      removeTxn: (id) => commit((s) => ({ txns: s.txns.filter((t) => t.id !== id) })),
 
       exportJSON: () => {
-        const { books, accounts, categories, txns } = get();
-        return JSON.stringify({ app: 'pocket-ledger', version: 2, books, accounts, categories, txns }, null, 2);
+        const { books, accounts, categories, txns, budgets, templates, recurrences } = get();
+        return JSON.stringify({
+          app: 'pocket-ledger', schemaVersion: 3, exportedAt: new Date().toISOString(),
+          books, accounts, categories, txns, budgets, templates, recurrences,
+        }, null, 2);
       },
 
       importJSON: (raw) => {
@@ -448,44 +463,44 @@ export const useStore = create<StoreState>()(
           if (!Array.isArray(d.books) || !Array.isArray(d.accounts) || !Array.isArray(d.txns)) {
             return '文件格式不对：缺少 books / accounts / txns 字段';
           }
-          set({
+          const normalized = {
             books: d.books,
             accounts: d.accounts
               .map((a: Partial<Account> & Pick<Account, 'id' | 'name'>) => normalizeAccount(a))
               .map((a: Account) => (a.bookId ? a : { ...a, bookId: d.books[0]?.id ?? '' })),
             categories: ensureAdjustCategories(Array.isArray(d.categories) ? d.categories : []),
             txns: d.txns,
-            activeBookId: d.books[0]?.id ?? '',
-          });
+            budgets: d.budgets && typeof d.budgets === 'object' ? d.budgets : {},
+            templates: Array.isArray(d.templates) ? d.templates : [],
+            recurrences: Array.isArray(d.recurrences) ? d.recurrences : [],
+          };
+          const validated = cloudDataSchema.safeParse(normalized);
+          if (!validated.success) return '文件数据不完整或金额、日期格式不正确';
+          commit({ ...validated.data, activeBookId: d.books[0]?.id ?? '' });
           return null;
         } catch {
           return '文件不是合法的 JSON';
         }
       },
 
-      loadDemo: () => set(createDemoData()),
-    }),
-    {
-      name: 'pocket-ledger',
-      version: 3,
-      // v1 → v2：账户补充 kind/subtype/includeInNet/canSelect 字段
-      // v2 → v3：账户归属账本（历史数据全部归入第一个账本）
-      migrate: (persisted) => {
-        const s = persisted as Partial<StoreState> & { accounts?: Partial<Account>[] };
-        if (Array.isArray(s.accounts)) {
-          const fallbackBook = Array.isArray(s.books) ? s.books[0]?.id ?? '' : '';
-          s.accounts = s.accounts
-            .filter((a) => a && typeof a.id === 'string')
-            .map((a) => {
-              const acc = normalizeAccount(a as Partial<Account> & Pick<Account, 'id' | 'name'>);
-              return acc.bookId ? acc : { ...acc, bookId: fallbackBook };
-            });
-        }
-        if (Array.isArray(s.categories)) {
-          s.categories = ensureAdjustCategories(s.categories);
-        }
-        return s as StoreState;
-      },
-    },
-  ),
-);
+      loadDemo: () => commit(createDemoData()),
+  };
+});
+
+/** 旧 zustand persist 数据迁移，保留原 v1 → v3 的兼容规则。 */
+export function migrateLegacyState(persisted: unknown): Partial<StoreState> {
+  const wrapped = persisted as { state?: unknown };
+  const source = wrapped?.state && typeof wrapped.state === 'object' ? wrapped.state : persisted;
+  const s = { ...(source as Partial<StoreState>) };
+  if (Array.isArray(s.accounts)) {
+    const fallbackBook = Array.isArray(s.books) ? s.books[0]?.id ?? '' : '';
+    s.accounts = s.accounts
+      .filter((a) => a && typeof a.id === 'string')
+      .map((a) => {
+        const acc = normalizeAccount(a as Partial<Account> & Pick<Account, 'id' | 'name'>);
+        return acc.bookId ? acc : { ...acc, bookId: fallbackBook };
+      });
+  }
+  if (Array.isArray(s.categories)) s.categories = ensureAdjustCategories(s.categories);
+  return s;
+}

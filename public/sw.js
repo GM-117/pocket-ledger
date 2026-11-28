@@ -1,5 +1,5 @@
 /* 口袋记账 Service Worker —— 预缓存应用外壳，运行时缓存静态资源 */
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE_NAME = `pocket-ledger-${VERSION}`;
 // 相对路径基于 sw.js 所在目录解析，兼容根路径与子路径（GitHub Pages）部署
 const PRECACHE = ['./', './index.html', './manifest.webmanifest', './favicon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
@@ -28,6 +28,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // 业务 API 不进入 Cache Storage；离线读写由 IndexedDB + outbox 负责。
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/health')) return;
 
   // 页面导航：网络优先，离线时回退到缓存的应用外壳
   if (request.mode === 'navigate') {

@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  username     String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  books        Book[]
+  accounts     Account[]
+  categories   Category[]
+  txns         Transaction[]
+  templates    Template[]
+  recurrences  Recurrence[]
+  changes      SyncChange[]
+  operations   AppliedOperation[]
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+
+model Book {
+  id          String       @id
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  emoji       String
+  color       String
+  createdAt   String
+  version     Int          @default(1)
+  updatedAt   DateTime     @default(now())
+  accounts    Account[]
+  txns        Transaction[]
+  templates   Template[]
+  recurrences Recurrence[]
+  budget      Budget?
+  @@index([userId])
+}
+
+model Account {
+  id             String        @id
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId         String
+  book           Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  name           String
+  emoji          String
+  type           String
+  initialBalance BigInt
+  createdAt      String
+  kind           String
+  subtype        String
+  note           String?
+  includeInNet   Boolean
+  canSelect      Boolean
+  lendDate       DateTime?     @db.Date
+  version        Int           @default(1)
+  updatedAt      DateTime      @default(now())
+  outgoing       Transaction[] @relation("FromAccount")
+  incoming       Transaction[] @relation("ToAccount")
+  @@index([userId, bookId])
+}
+
+model Category {
+  id        String        @id
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  emoji     String
+  type      String
+  hidden    Boolean?
+  version   Int           @default(1)
+  updatedAt DateTime      @default(now())
+  txns      Transaction[]
+  templates Template[]
+  recurrences Recurrence[]
+  @@index([userId])
+}
+
+model Transaction {
+  id           String       @id
+  userId       String
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId       String
+  book         Book         @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  accountId    String
+  account      Account      @relation("FromAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  toAccountId  String?
+  toAccount    Account?     @relation("ToAccount", fields: [toAccountId], references: [id], onDelete: Cascade)
+  categoryId   String
+  category     Category     @relation(fields: [categoryId], references: [id])
+  type         String
+  amount       BigInt
+  date         DateTime     @db.Date
+  note         String
+  createdAt    String
+  tags         Json?
+  reimb        String?
+  refundForId  String?
+  recurrenceId String?
+  recurrence   Recurrence?  @relation(fields: [recurrenceId], references: [id], onDelete: SetNull)
+  version      Int          @default(1)
+  updatedAt    DateTime     @default(now())
+  @@unique([recurrenceId, date])
+  @@index([userId, bookId, date])
+  @@index([userId, accountId])
+}
+
+model Template {
+  id         String   @id
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  type       String
+  amount     BigInt
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+  accountId  String
+  bookId     String
+  book       Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  note       String
+  version    Int      @default(1)
+  updatedAt  DateTime @default(now())
+  @@index([userId, bookId])
+}
+
+model Recurrence {
+  id            String        @id
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId        String
+  book          Book          @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  accountId     String
+  categoryId    String
+  category      Category      @relation(fields: [categoryId], references: [id])
+  type          String
+  amount        BigInt
+  note          String
+  freq          String
+  startDate     DateTime      @db.Date
+  lastGenerated DateTime?     @db.Date
+  enabled       Boolean
+  version       Int           @default(1)
+  updatedAt     DateTime      @default(now())
+  txns          Transaction[]
+  @@index([userId, enabled])
+}
+
+model Budget {
+  bookId    String   @id
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  amount    BigInt
+  version   Int      @default(1)
+  updatedAt DateTime @default(now())
+}
+
+model SyncChange {
+  seq        BigInt   @id @default(autoincrement())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String
+  action     String
+  entityId   String
+  version    Int
+  payload    Json?
+  createdAt  DateTime @default(now())
+  @@index([userId, seq])
+}
+
+model AppliedOperation {
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operationId String
+  result      Json
+  createdAt   DateTime @default(now())
+  @@id([userId, operationId])
+}

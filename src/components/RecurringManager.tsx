@@ -68,9 +68,7 @@ export function RecurringManager({ bookId, onClose }: RecurringManagerProps) {
       lastGenerated: null,
       enabled: true,
     });
-    // 保存后立即补账：开始日期 ≤ 今天的规则当场生成账单（未来开始的不会生成），
-    // 让用户马上看到规则确实生效。runRecurrences 幂等，可安全重复执行
-    useStore.getState().runRecurrences();
+    // 服务端会在同步时补齐到期流水，并通过唯一约束防止多设备重复生成。
     setAmount('');
     setCategoryId('');
     setNote('');

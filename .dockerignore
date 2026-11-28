@@ -1,0 +1,13 @@
+node_modules
+dist
+server/dist
+packages/shared/dist
+.git
+.opencode
+.kernel
+.env
+.env.*
+!.env.example
+docs/screenshots
+backups
+npm-debug.log*

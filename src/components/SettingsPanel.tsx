@@ -8,7 +8,7 @@ import { ChevronLeftIcon, DownloadIcon, RotateCcwIcon, TrashIcon, UploadIcon } f
  * 模拟数据仅供演示 / 测试；面向真实用户发布时改为 false，
  * 即隐藏「刷新模拟数据」入口（导入 / 导出 / 清空不受影响）
  */
-const SHOW_MOCK_DATA = true;
+const SHOW_MOCK_DATA = !import.meta.env.PROD;
 
 interface SettingsPanelProps {
   onClose: () => void;

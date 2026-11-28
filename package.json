@@ -4,13 +4,25 @@
   "version": "0.1.0",
   "description": "口袋记账 —— 移动端优先的响应式记账本：多账本 / 资产 / 统计图表",
   "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "workspaces": [
+    "packages/shared",
+    "server"
+  ],
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build:shared": "npm run build -w @pocket-ledger/shared",
+    "build": "npm run build:shared && tsc --noEmit && vite build",
+    "build:server": "npm run build -w @pocket-ledger/server",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "npm run typecheck -w @pocket-ledger/shared && tsc --noEmit && npm run typecheck -w @pocket-ledger/server"
   },
   "dependencies": {
+    "@pocket-ledger/shared": "*",
+    "dexie": "^4.2.0",
     "echarts": "^6.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

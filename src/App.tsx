@@ -10,7 +10,10 @@ import { AssetsPage } from './pages/AssetsPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { DetailPage } from './pages/DetailPage';
 import { StatsPage } from './pages/StatsPage';
-import { useStore, ensureAdjustCategories } from './store';
+import { useStore } from './store';
+import { useSyncStatus } from './sync/status';
+import { AuthGate } from './components/AuthGate';
+import { MigrationGate } from './components/CloudPanels';
 import { getTheme } from './theme';
 import type { Txn } from './types';
 
@@ -35,6 +38,8 @@ export default function App() {
   /** 调整流水没有记账表单，列表点击时改走账单详情 */
   const [adjustDetailId, setAdjustDetailId] = useState<string | null>(null);
   const theme = useStore((s) => s.theme);
+  const syncStatus = useSyncStatus((s) => s.status);
+  const cloudUser = useSyncStatus((s) => s.user);
 
   const closeGuide = () => {
     useStore.getState().setGuideSeen();
@@ -55,10 +60,9 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [tab]);
 
-  // 启动时补齐周期账单与隐藏的系统分类
+  // 启动时补齐隐藏系统分类；周期流水由服务端幂等生成并同步到本机。
   useEffect(() => {
-    useStore.setState((s) => ({ categories: ensureAdjustCategories(s.categories) }));
-    useStore.getState().runRecurrences();
+    useStore.getState().normalizeCategories();
   }, []);
 
   const openEditor = (t: Txn | null) => {
@@ -77,8 +81,12 @@ export default function App() {
     setFormOpen(true);
   };
 
+  if (syncStatus === 'loading') return <AuthGate />;
+
   return (
     <>
+      {!cloudUser && (syncStatus === 'signed_out' || syncStatus === 'offline') && <AuthGate />}
+      {syncStatus === 'migration_required' && <MigrationGate />}
       <Layout
         tab={tab}
         onTab={setTab}
