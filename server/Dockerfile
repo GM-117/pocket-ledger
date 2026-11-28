@@ -6,11 +6,10 @@ COPY server/package.json server/package.json
 RUN npm ci
 COPY packages/shared packages/shared
 COPY server server
-RUN sed -i -e 's|http://deb.debian.org/debian-security|http://repo.huaweicloud.com/debian-security|g' -e 's|http://deb.debian.org/debian|http://repo.huaweicloud.com/debian|g' /etc/apt/sources.list.d/debian.sources && apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/* && npm run build:shared && npm run build:server
+RUN npm run build:shared && npm run build:server
 
 FROM node:22-bookworm-slim
 WORKDIR /app
-RUN sed -i -e 's|http://deb.debian.org/debian-security|http://repo.huaweicloud.com/debian-security|g' -e 's|http://deb.debian.org/debian|http://repo.huaweicloud.com/debian|g' /etc/apt/sources.list.d/debian.sources && apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages/shared ./packages/shared
